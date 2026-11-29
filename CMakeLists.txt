@@ -5,7 +5,7 @@ include(GNUInstallDirs)
 
 add_library(IniFile STATIC ./src/IniFile.h ./src/IniFile.cpp)
 
-target_include_directories(IniFile PUBLIC $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_include_directories(IniFile ${CMAKE_SOURCE_DIR}/lib/)
 
 install(TARGETS
     IniFile
