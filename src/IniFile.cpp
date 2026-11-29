@@ -84,11 +84,42 @@ bool IniFile::Load(const char* pFilePath)
 
     while(getline(ifs,str))
     {
-        // if(str.front() = "[" && str.back() == "]")
+        if(str.find_first_of("[") != std::string::npos && 
+            str.find_last_of("]") != std::string::npos)
         {
+            // Section
+            IniSection *pSection = new IniSection; 
+            std::string strSec = str.substr(1,str.length() - 2);
+            pSection->strSectionName = strSec;
+            pSection->vecSecData = {};
 
+            m_vecSection.push_back(pSection);
+            continue;
+        }
+
+        // kv
+        int nPos = str.find("=");
+        std::string strKey = str.substr(0,nPos);
+        std::string strVal = str.substr(nPos + 1);
+
+        IniKv* pKv = new IniKv;
+        pKv->strKey = strKey;
+        pKv->strVal = strVal;
+
+        m_vecSection.back()->vecSecData.push_back(pKv);
+        
+    }
+
+#if 0
+    for(size_t i = 0; i < m_vecSection.size();i++)
+    {
+        std::cout << m_vecSection[i]->strSectionName << std::endl;
+        for(size_t j = 0; j < m_vecSection[i]->vecSecData.size();j++)
+        {
+            std::cout << m_vecSection[i]->vecSecData[j]->strKey << " = " << m_vecSection[i]->vecSecData[j]->strVal << std::endl;
         }
     }
+#endif
 
     return true;
 }
@@ -121,12 +152,16 @@ bool IniFile::SetItemInt(const char* pSec,const char* pKey,int nVal)
 
 bool IniFile::SetItemFloat(const char* pSec,const char* pKey,float fVal)
 {
-    return SetItemString(pSec,pKey,std::to_string(fVal));
+    return SetItemString(pSec,pKey,std::to_string(static_cast<double>(fVal)));
 }
 
 bool IniFile::SetItemDouble(const char* pSec,const char* pKey,double dVal)
 {
     return SetItemString(pSec,pKey,std::to_string(dVal));
+}
+bool IniFile::SetItemBool(const char* pSec,const char* pKey,bool bVal)
+{
+    return SetItemInt(pSec,pKey,bVal ? 1 : 0);
 }
 
 bool IniFile::SetItemString(const char* pSec,const char* pKey,const std::string& strVal)
@@ -145,7 +180,6 @@ bool IniFile::SetItemString(const char* pSec,const char* pKey,const char* pVal)
     IniKv* pKv = nullptr;
     if(!FindKv(pOut,pKey,pKv))
     {
-        std::cout << "not found kv" << std::endl;
         pKv = new IniKv;
         pOut->vecSecData.push_back(pKv);
     }
@@ -153,6 +187,56 @@ bool IniFile::SetItemString(const char* pSec,const char* pKey,const char* pVal)
     pKv->strKey = pKey;
     pKv->strVal = pVal;
 
+    return true;
+}
+
+bool IniFile::GetItemInt(const char* pSec,const char* pKey,int& nVal)
+{
+    std::string str;
+    if(!GetItemString(pSec,pKey,str))
+    {
+        return false;
+    }
+    nVal = std::stoi(str);
+    return true;
+}
+
+bool IniFile::GetItemFloat(const char* pSec,const char* pKey,float& fVal)
+{
+    std::string str;
+    if(!GetItemString(pSec,pKey,str))
+    {
+        return false;
+    }
+    fVal = static_cast<double>(std::stod(str));
+    return true;
+}
+
+bool IniFile::GetItemDouble(const char* pSec,const char* pKey,double& dVal)
+{
+    std::string str;
+    if(!GetItemString(pSec,pKey,str))
+    {
+        return false;
+    }
+    dVal = std::stod(str);
+    return true;
+}
+
+
+bool IniFile::GetItemString(const char* pSec,const char* pKey,std::string& strVal)
+{
+    IniSection* pOut = nullptr;
+    if(!FindSection(pSec,pOut))
+    {
+        return false;
+    }
+    IniKv* pKv = nullptr;
+    if(!FindKv(pOut,pKey,pKv))
+    {
+        return false;
+    }
+    strVal = pKv->strVal;
     return true;
 }
 
